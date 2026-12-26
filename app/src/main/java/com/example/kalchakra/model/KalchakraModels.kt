@@ -182,3 +182,39 @@ data class CalendarDayCell(
     val festivalTitles: List<String>,
     val hasPersonalEvent: Boolean
 )
+
+enum class SpecialTithiType(val labelBn: String, val labelEn: String) {
+    EKADASHI("একাদশী", "Ekadashi"),
+    PURNIMA("পূর্ণিমা", "Purnima"),
+    AMAVASYA("অমাবস্যা", "Amavasya")
+}
+
+data class TithiTimingWindow(
+    val id: String,
+    val type: SpecialTithiType,
+    val titleBn: String,
+    val titleEn: String,
+    val startYear: Int,
+    val startMonth: Int,
+    val startDay: Int,
+    val startTimeBn: String,
+    val startTimeEn: String,
+    val startWeekdayBn: String,
+    val startWeekdayEn: String,
+    val startBengaliDateBn: String,
+    val startBengaliDateEn: String,
+    val startMillis: Long,
+    val endYear: Int,
+    val endMonth: Int,
+    val endDay: Int,
+    val endTimeBn: String,
+    val endTimeEn: String,
+    val endWeekdayBn: String,
+    val endWeekdayEn: String,
+    val endBengaliDateBn: String,
+    val endBengaliDateEn: String,
+    val endMillis: Long,
+    val durationBn: String,
+    val durationEn: String,
+    val isOngoingNow: Boolean
+)

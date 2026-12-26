@@ -13,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.kalchakra.astro.PanjikaEngine
@@ -20,6 +21,7 @@ import com.example.kalchakra.ui.components.GoldenSectionTitle
 import com.example.kalchakra.ui.components.InfoAttributionBanner
 import com.example.kalchakra.viewmodel.KalchakraUiState
 import com.example.kalchakra.viewmodel.KalchakraViewModel
+import com.example.kalchakra.viewmodel.MoreSubScreen
 import com.example.ui.theme.*
 
 @Composable
@@ -73,6 +75,38 @@ fun PanjikaScreen(
                         color = GoldBright
                     )
                 }
+            }
+        }
+
+        // Prominent CTA to view exact start/end times for Ekadashi, Purnima & Amavasya
+        item {
+            Button(
+                onClick = { viewModel.openMoreSub(MoreSubScreen.TITHI_TIMINGS) },
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaroonDeep,
+                    contentColor = GoldBright
+                ),
+                border = BorderStroke(1.5.dp, RoyalGold),
+                shape = RoundedCornerShape(16.dp),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 52.dp)
+                    .testTag("panjika_tithi_timings_button")
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Schedule,
+                    contentDescription = null,
+                    tint = GoldBright,
+                    modifier = Modifier.size(20.dp)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = if (isBn) "একাদশী, পূর্ণিমা ও অমাবস্যা লাগা-ছাড়ার সময় দেখুন →"
+                    else "View Exact Tithi Start & End Times →",
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                    color = GoldBright
+                )
             }
         }
 

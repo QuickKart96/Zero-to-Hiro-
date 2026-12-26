@@ -51,6 +51,7 @@ fun MoreHubScreen(
     when (uiState.moreSubScreen) {
         MoreSubScreen.MENU -> MoreMenuBody(uiState, viewModel)
         MoreSubScreen.FESTIVALS -> FestivalsSubScreen(uiState, viewModel)
+        MoreSubScreen.TITHI_TIMINGS -> TithiTimingsSubScreen(uiState, viewModel)
         MoreSubScreen.MUHURAT -> MuhuratSubScreen(uiState, viewModel)
         MoreSubScreen.EVENTS -> PersonalEventsSubScreen(uiState, viewModel)
         MoreSubScreen.NOTIFICATIONS -> NotificationsSubScreen(uiState, viewModel)
@@ -93,6 +94,14 @@ private fun MoreMenuBody(uiState: KalchakraUiState, vm: KalchakraViewModel) {
         contentPadding = PaddingValues(14.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
+        item {
+            MenuRowCard(
+                Icons.Default.NightsStay, GoldDark,
+                if (isBn) "একাদশী, পূর্ণিমা ও অমাবস্যা সময়সূচী" else "Ekadashi, Purnima & Amavasya Timings",
+                if (isBn) "কবে কোন সময়ে তিথি লাগছে ও কখন ছাড়ছে — সঠিক সময়" else "Exact start & end dates and times for upcoming Tithis",
+                { vm.openMoreSub(MoreSubScreen.TITHI_TIMINGS) }, "menu_tithi_timings"
+            )
+        }
         item {
             MenuRowCard(
                 Icons.Default.Celebration, SindoorRed,

@@ -17,6 +17,7 @@ import java.util.TimeZone
 
 enum class MoreSubScreen {
     MENU,
+    TITHI_TIMINGS,
     FESTIVALS,
     MUHURAT,
     EVENTS,
@@ -41,6 +42,8 @@ data class KalchakraUiState(
     val yearFestivals: List<FestivalItem> = emptyList(),
     val upcomingFestivals: List<FestivalItem> = emptyList(),
     val monthSpecialDays: List<PanjikaDay> = emptyList(),
+    val specialTithiWindows: List<TithiTimingWindow> = emptyList(),
+    val selectedTithiFilter: SpecialTithiType? = null,
     val muhuratList: List<MuhuratItem> = emptyList(),
     val rashifalList: List<RashifalReading> = emptyList(),
     val dailyQuote: QuoteItem = KalchakraCatalog.QUOTES.first(),
@@ -164,6 +167,10 @@ class KalchakraViewModel(application: Application) : AndroidViewModel(applicatio
             )
         }
         recomputeCalendarGrid(displayYear, displayMonth, loc, monthFestivals, events)
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.Default) {
+            val windows = PanjikaEngine.computeSpecialTithiWindows(loc, daysAhead = 370)
+            _uiState.update { it.copy(specialTithiWindows = windows) }
+        }
     }
 
     private fun computeMonthSpecialDays(year: Int, month: Int, loc: LocationOption): List<PanjikaDay> {
@@ -317,6 +324,58 @@ class KalchakraViewModel(application: Application) : AndroidViewModel(applicatio
 
     fun selectMuhuratCategory(cat: MuhuratCategory) {
         _uiState.update { it.copy(selectedMuhuratCategory = cat) }
+    }
+
+    fun selectTithiFilter(type: SpecialTithiType?) {
+        _uiState.update { it.copy(selectedTithiFilter = type) }
+    }
+
+    fun addTithiReminder(window: TithiTimingWindow) {
+        val isBn = _uiState.value.isBn
+        val title = if (isBn) window.titleBn else window.titleEn
+        val note = if (isBn) {
+            "শুরু: ${window.startTimeBn} • শেষ: ${window.endBengaliDateBn}, ${window.endTimeBn}"
+        } else {
+            "Starts: ${window.startTimeEn} • Ends: ${window.endBengaliDateEn}, ${window.endTimeEn}"
+        }
+        viewModelScope.launch {
+            repository.addEvent(
+                PersonalEventEntity(
+                    title = title,
+                    note = note,
+                    eventType = PersonalEventType.PUJA.name,
+                    gregYear = window.startYear,
+                    gregMonth = window.startMonth,
+                    gregDay = window.startDay,
+                    reminderEnabled = true
+                )
+            )
+            showMessage(if (isBn) "$title — রিমাইন্ডার সংরক্ষিত!" else "$title reminder saved!")
+        }
+    }
+
+    fun shareTithiTiming(context: android.content.Context, window: TithiTimingWindow) {
+        val isBn = _uiState.value.isBn
+        val startDate = formatDayMonthGreg(window.startYear, window.startMonth, window.startDay)
+        val endDate = formatDayMonthGreg(window.endYear, window.endMonth, window.endDay)
+        val text = if (isBn) {
+            "কালচক্র — ${window.titleBn}\n" +
+                "শুরু (লাগছে): ${window.startBengaliDateBn} ($startDate, ${window.startWeekdayBn}) ${window.startTimeBn}\n" +
+                "শেষ (ছাড়ছে): ${window.endBengaliDateBn} ($endDate, ${window.endWeekdayBn}) ${window.endTimeBn}\n" +
+                "মোট স্থিতিকাল: ${window.durationBn}\n" +
+                "অবস্থান: ${_uiState.value.location.nameBn} • ${PanjikaEngine.CALCULATION_SOURCE}"
+        } else {
+            "Kalchakra — ${window.titleEn}\n" +
+                "Starts: ${window.startBengaliDateEn} ($startDate, ${window.startWeekdayEn}) ${window.startTimeEn}\n" +
+                "Ends: ${window.endBengaliDateEn} ($endDate, ${window.endWeekdayEn}) ${window.endTimeEn}\n" +
+                "Duration: ${window.durationEn}\n" +
+                "Location: ${_uiState.value.location.nameEn} • ${PanjikaEngine.CALCULATION_SOURCE}"
+        }
+        val intent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(android.content.Intent.EXTRA_TEXT, text)
+        }
+        context.startActivity(android.content.Intent.createChooser(intent, if (isBn) "তিথি সময় শেয়ার করুন" else "Share Tithi Timing"))
     }
 
     fun openAddEventDialog(preset: Triple<Int, Int, Int>? = null) {

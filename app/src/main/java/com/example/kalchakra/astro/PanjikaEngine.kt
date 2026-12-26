@@ -3,6 +3,8 @@ package com.example.kalchakra.astro
 import com.example.kalchakra.model.BengaliDateInfo
 import com.example.kalchakra.model.LocationOption
 import com.example.kalchakra.model.PanjikaDay
+import com.example.kalchakra.model.SpecialTithiType
+import com.example.kalchakra.model.TithiTimingWindow
 import java.util.Calendar
 import java.util.Locale
 import java.util.TimeZone
@@ -418,5 +420,173 @@ object PanjikaEngine {
             set(Calendar.DAY_OF_MONTH, 1)
         }
         return cal.get(Calendar.DAY_OF_WEEK) - 1 // 0 = Sunday
+    }
+
+    /** Convert Julian Day (UTC) to epoch milliseconds */
+    private fun jdToEpochMillis(jd: Double): Long = ((jd - 2440587.5) * 86_400_000.0).roundToLong()
+
+    /** Convert epoch milliseconds to Julian Day (UTC) */
+    private fun epochMillisToJd(millis: Long): Double = millis / 86_400_000.0 + 2440587.5
+
+    /** True geocentric Moon-Sun elongation in degrees [0, 360) */
+    private fun elongationAtJd(jd: Double): Double =
+        normalizeDeg(moonLongitudeTropical(jd) - sunLongitudeTropical(jd))
+
+    /** Check whether targetDeg (0..360) was crossed going forward from prevDeg to curDeg */
+    private fun crossedForward(prevDeg: Double, curDeg: Double, targetDeg: Double): Boolean {
+        val diffTotal = normalizeDeg(curDeg - prevDeg)
+        if (diffTotal > 180.0) return false
+        val diffToTarget = normalizeDeg(targetDeg - prevDeg)
+        return diffToTarget > 0.0 && diffToTarget <= diffTotal
+    }
+
+    /** Bisect exact Julian Day when Moon-Sun elongation equals targetDeg inside [jdLo, jdHi] */
+    private fun bisectElongationCrossing(jdLoInit: Double, jdHiInit: Double, targetDeg: Double): Double {
+        var lo = jdLoInit
+        var hi = jdHiInit
+        repeat(18) {
+            val mid = (lo + hi) * 0.5
+            val eMid = elongationAtJd(mid)
+            val delta = normalizeDeg(eMid - targetDeg)
+            // If delta < 180, mid is at or past targetDeg
+            if (delta < 180.0) hi = mid else lo = mid
+        }
+        return (lo + hi) * 0.5
+    }
+
+    /**
+     * Computes exact start (লাগছে) and end (ছাড়ছে) timestamps for every Ekadashi, Purnima,
+     * and Amavasya over the next [daysAhead] days for the chosen location and timezone.
+     */
+    fun computeSpecialTithiWindows(
+        loc: LocationOption,
+        daysAhead: Int = 370
+    ): List<TithiTimingWindow> {
+        val tz = TimeZone.getTimeZone(loc.timeZoneId)
+        val nowMillis = System.currentTimeMillis()
+        // Start scanning 2 days back so any currently ongoing tithi is accurately captured
+        val startJd = epochMillisToJd(nowMillis) - 2.0
+        val endJd = startJd + daysAhead + 2.0
+        val stepDays = 2.0 / 24.0 // 2-hour scan step guarantees zero missed crossings
+
+        data class CrossingEvent(val jd: Double, val angle: Int)
+
+        val targets = listOf(
+            120, 132, // Shukla Ekadashi start -> end
+            168, 180, // Purnima start -> end
+            300, 312, // Krishna Ekadashi start -> end
+            348, 0    // Amavasya start -> end
+        )
+
+        val crossings = mutableListOf<CrossingEvent>()
+        var prevJd = startJd
+        var prevElong = elongationAtJd(prevJd)
+        var curJd = prevJd + stepDays
+
+        while (curJd <= endJd) {
+            val curElong = elongationAtJd(curJd)
+            for (angle in targets) {
+                if (crossedForward(prevElong, curElong, angle.toDouble())) {
+                    val exactJd = bisectElongationCrossing(prevJd, curJd, angle.toDouble())
+                    crossings.add(CrossingEvent(exactJd, angle))
+                }
+            }
+            prevJd = curJd
+            prevElong = curElong
+            curJd += stepDays
+        }
+
+        val results = mutableListOf<TithiTimingWindow>()
+        var i = 0
+        while (i < crossings.size) {
+            val start = crossings[i]
+            val expectedEndAngle = when (start.angle) {
+                120 -> 132
+                168 -> 180
+                300 -> 312
+                348 -> 0
+                else -> -1
+            }
+            if (expectedEndAngle == -1) {
+                i++
+                continue
+            }
+            val end = crossings.drop(i + 1).firstOrNull { it.angle == expectedEndAngle && it.jd - start.jd < 2.2 }
+            if (end != null) {
+                val startMs = jdToEpochMillis(start.jd)
+                val endMs = jdToEpochMillis(end.jd)
+                // Keep ongoing or upcoming windows only
+                if (endMs >= nowMillis) {
+                    val (type, titleBn, titleEn) = when (start.angle) {
+                        120 -> Triple(SpecialTithiType.EKADASHI, "শুক্লপক্ষ একাদশী", "Shukla Paksha Ekadashi")
+                        300 -> Triple(SpecialTithiType.EKADASHI, "কৃষ্ণপক্ষ একাদশী", "Krishna Paksha Ekadashi")
+                        168 -> Triple(SpecialTithiType.PURNIMA, "পূর্ণিমা তিথি", "Purnima (Full Moon)")
+                        else -> Triple(SpecialTithiType.AMAVASYA, "অমাবস্যা তিথি", "Amavasya (New Moon)")
+                    }
+
+                    val sCal = Calendar.getInstance(tz).apply { timeInMillis = startMs }
+                    val eCal = Calendar.getInstance(tz).apply { timeInMillis = endMs }
+
+                    val sy = sCal.get(Calendar.YEAR)
+                    val sm = sCal.get(Calendar.MONTH) + 1
+                    val sd = sCal.get(Calendar.DAY_OF_MONTH)
+                    val sHr = sCal.get(Calendar.HOUR_OF_DAY) + sCal.get(Calendar.MINUTE) / 60.0
+                    val sBnInfo = computeBengaliDate(sy, sm, sd, loc)
+
+                    val ey = eCal.get(Calendar.YEAR)
+                    val em = eCal.get(Calendar.MONTH) + 1
+                    val ed = eCal.get(Calendar.DAY_OF_MONTH)
+                    val eHr = eCal.get(Calendar.HOUR_OF_DAY) + eCal.get(Calendar.MINUTE) / 60.0
+                    val eBnInfo = computeBengaliDate(ey, em, ed, loc)
+
+                    val totalMins = ((endMs - startMs) / 60_000L).toInt().coerceAtLeast(1)
+                    val durHr = totalMins / 60
+                    val durMin = totalMins % 60
+                    val durationBn = "${toBengaliDigits(durHr)} ঘণ্টা ${toBengaliDigits(durMin)} মিনিট"
+                    val durationEn = "${durHr}h ${durMin}m"
+
+                    val monthTagBn = if (start.angle == 168 || start.angle == 348) {
+                        "${sBnInfo.monthNameBn} $titleBn"
+                    } else {
+                        "${sBnInfo.monthNameBn} $titleBn"
+                    }
+                    val monthTagEn = "${sBnInfo.monthNameEn} $titleEn"
+
+                    results.add(
+                        TithiTimingWindow(
+                            id = "${type.name}_${start.angle}_$startMs",
+                            type = type,
+                            titleBn = monthTagBn,
+                            titleEn = monthTagEn,
+                            startYear = sy,
+                            startMonth = sm,
+                            startDay = sd,
+                            startTimeBn = formatLocalHour(sHr, true),
+                            startTimeEn = formatLocalHour(sHr, false),
+                            startWeekdayBn = sBnInfo.weekdayBn,
+                            startWeekdayEn = sBnInfo.weekdayEn,
+                            startBengaliDateBn = "${toBengaliDigits(sBnInfo.day)} ${sBnInfo.monthNameBn}",
+                            startBengaliDateEn = "${sBnInfo.day} ${sBnInfo.monthNameEn}",
+                            startMillis = startMs,
+                            endYear = ey,
+                            endMonth = em,
+                            endDay = ed,
+                            endTimeBn = formatLocalHour(eHr, true),
+                            endTimeEn = formatLocalHour(eHr, false),
+                            endWeekdayBn = eBnInfo.weekdayBn,
+                            endWeekdayEn = eBnInfo.weekdayEn,
+                            endBengaliDateBn = "${toBengaliDigits(eBnInfo.day)} ${eBnInfo.monthNameBn}",
+                            endBengaliDateEn = "${eBnInfo.day} ${eBnInfo.monthNameEn}",
+                            endMillis = endMs,
+                            durationBn = durationBn,
+                            durationEn = durationEn,
+                            isOngoingNow = nowMillis in startMs..endMs
+                        )
+                    )
+                }
+            }
+            i++
+        }
+        return results
     }
 }

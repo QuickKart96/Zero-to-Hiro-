@@ -267,6 +267,77 @@ fun HomeScreen(
             }
         }
 
+        // 3B. EKADASHI, PURNIMA & AMAVASYA EXACT TIMINGS SHORTCUT CARD
+        item {
+            val nextWin = uiState.specialTithiWindows.firstOrNull()
+            Surface(
+                shape = RoundedCornerShape(18.dp),
+                color = MaroonPrimary,
+                border = BorderStroke(1.5.dp, RoyalGold),
+                shadowElevation = 4.dp,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { viewModel.openMoreSub(MoreSubScreen.TITHI_TIMINGS) }
+                    .testTag("home_tithi_timings_card")
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(46.dp)
+                            .clip(CircleShape)
+                            .background(MaroonDeep),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.NightsStay,
+                            contentDescription = if (isBn) "তিথি সময়সূচী" else "Tithi timings",
+                            tint = GoldBright,
+                            modifier = Modifier.size(24.dp)
+                        )
+                    }
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            text = if (isBn) "একাদশী, পূর্ণিমা ও অমাবস্যা সময়সূচী" else "Ekadashi, Purnima & Amavasya",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = GoldBright,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        val subText = if (nextWin != null) {
+                            if (isBn) {
+                                val prefix = if (nextWin.isOngoingNow) "চলমান: " else "পরবর্তী: "
+                                "$prefix${nextWin.titleBn} • শুরু ${nextWin.startBengaliDateBn}, ${nextWin.startTimeBn}"
+                            } else {
+                                val prefix = if (nextWin.isOngoingNow) "Now: " else "Next: "
+                                "$prefix${nextWin.titleEn} • Starts ${nextWin.startBengaliDateEn}, ${nextWin.startTimeEn}"
+                            }
+                        } else {
+                            if (isBn) "কখন লাগছে ও কখন ছাড়ছে — সঠিক সময় দেখুন"
+                            else "View exact start & end dates and times"
+                        }
+                        Text(
+                            text = subText,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = CreamCard,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    Icon(
+                        imageVector = Icons.Default.ChevronRight,
+                        contentDescription = null,
+                        tint = GoldBright
+                    )
+                }
+            }
+        }
+
         // 4. DAILY PANCHANG SUMMARY CARD
         item {
             GoldenSectionTitle(
