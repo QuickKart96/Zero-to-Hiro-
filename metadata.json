@@ -1,0 +1,6 @@
+{
+  "name": "Zero to Hero",
+  "description": "Open-world Indian life simulator from poor farmer living in a mud hut to Prime Minister across 15 connected levels.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
