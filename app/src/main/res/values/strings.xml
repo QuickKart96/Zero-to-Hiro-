@@ -1,12 +1,3 @@
 <resources>
-    <string name="app_name">Zero to Hero</string>
-    <string name="app_tagline">From Poor Farmer to Prime Minister</string>
-    <string name="action_play">Start Journey</string>
-    <string name="action_continue">Continue Journey</string>
-    <string name="action_new_game">New Game</string>
-    <string name="action_level_up">Promote</string>
-    <string name="label_wealth">Wealth</string>
-    <string name="label_approval">Support</string>
-    <string name="label_energy">Energy</string>
-    <string name="label_day">Day</string>
+    <string name="app_name">কালচক্র</string>
 </resources>

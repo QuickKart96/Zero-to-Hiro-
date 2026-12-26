@@ -22,6 +22,6 @@ dependencyResolutionManagement {
   }
 }
 
-rootProject.name = "Zero to Hero"
+rootProject.name = "Kalchakra"
 
 include(":app")

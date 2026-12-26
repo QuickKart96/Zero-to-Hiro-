@@ -3,47 +3,45 @@ package com.example.ui.theme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
-import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.dp
 
-private val GameColorScheme = darkColorScheme(
-    primary = SaffronPrimary,
-    onPrimary = EmeraldDeep,
-    primaryContainer = SaffronDeep,
-    onPrimaryContainer = IvoryLight,
-    secondary = PeacockBright,
-    onSecondary = EmeraldDeep,
-    secondaryContainer = PeacockTeal,
-    onSecondaryContainer = IvoryLight,
-    tertiary = GoldCoin,
-    onTertiary = EmeraldDeep,
-    background = EmeraldDeep,
-    onBackground = IvoryLight,
-    surface = EmeraldSurface,
-    onSurface = IvoryLight,
-    surfaceVariant = EmeraldCard,
-    onSurfaceVariant = IvoryMuted,
-    outline = EmeraldHighlight,
-    error = CrimsonAlert,
-    onError = IvoryLight
+private val KalchakraColorScheme = lightColorScheme(
+    primary = MaroonPrimary,
+    onPrimary = CreamCard,
+    primaryContainer = MaroonRich,
+    onPrimaryContainer = GoldSoft,
+    secondary = RoyalGold,
+    onSecondary = MaroonDeep,
+    secondaryContainer = GoldSoft,
+    onSecondaryContainer = InkMaroon,
+    tertiary = AuspiciousGreen,
+    onTertiary = CreamCard,
+    background = CreamBackground,
+    onBackground = InkMaroon,
+    surface = CreamCard,
+    onSurface = InkMaroon,
+    surfaceVariant = CreamSurface,
+    onSurfaceVariant = InkMuted,
+    outline = CreamBorder,
+    error = SindoorRed,
+    onError = CreamCard
 )
 
-val GameShapes = Shapes(
+val KalchakraShapes = Shapes(
     small = RoundedCornerShape(10.dp),
     medium = RoundedCornerShape(16.dp),
-    large = RoundedCornerShape(24.dp),
+    large = RoundedCornerShape(22.dp),
     extraLarge = RoundedCornerShape(28.dp)
 )
 
 @Composable
-fun ZeroToHeroTheme(
-    content: @Composable () -> Unit
-) {
+fun KalchakraTheme(content: @Composable () -> Unit) {
     MaterialTheme(
-        colorScheme = GameColorScheme,
+        colorScheme = KalchakraColorScheme,
         typography = Typography,
-        shapes = GameShapes,
+        shapes = KalchakraShapes,
         content = content
     )
 }

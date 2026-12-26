@@ -2,161 +2,119 @@ package com.example
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.runtime.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.outlined.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.game.engine.WorldRenderer
-import com.example.game.model.ActiveSheet
-import com.example.game.viewmodel.GameViewModel
-import com.example.ui.screens.*
-import com.example.ui.theme.ZeroToHeroTheme
+import com.example.kalchakra.model.MainTab
+import com.example.kalchakra.ui.components.KalchakraTopBar
+import com.example.kalchakra.ui.screens.*
+import com.example.kalchakra.viewmodel.KalchakraViewModel
+import com.example.kalchakra.viewmodel.MoreSubScreen
+import com.example.ui.theme.*
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            ZeroToHeroTheme {
-                ZeroToHeroGameApp()
+            KalchakraTheme {
+                KalchakraApp()
             }
         }
     }
 }
 
 @Composable
-fun ZeroToHeroGameApp(
-    viewModel: GameViewModel = viewModel()
-) {
+fun KalchakraApp(viewModel: KalchakraViewModel = viewModel()) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val npcs by viewModel.npcs.collectAsStateWithLifecycle()
-    val tapTarget by viewModel.tapTarget.collectAsStateWithLifecycle()
+    val snackbarHostState = remember { SnackbarHostState() }
 
-    // 60 FPS Simulation Frame Loop
-    LaunchedEffect(Unit) {
-        var lastFrame = withFrameNanos { it }
-        while (true) {
-            val now = withFrameNanos { it }
-            val dt = ((now - lastFrame) / 1_000_000_000.0).toFloat()
-            lastFrame = now
-            viewModel.tickFrame(dt)
+    LaunchedEffect(uiState.snackbarMessage) {
+        uiState.snackbarMessage?.let { msg ->
+            snackbarHostState.showSnackbar(msg)
+            viewModel.clearMessage()
         }
     }
 
-    // Smooth Back Navigation handling
-    BackHandler(
-        enabled = uiState.activeSheet != ActiveSheet.NONE ||
-            uiState.fishingState.active ||
-            uiState.electionState.active ||
-            uiState.activeNpc != null
-    ) {
-        when {
-            uiState.fishingState.active -> viewModel.closeFishing()
-            uiState.electionState.active && uiState.electionState.finished -> viewModel.closeElectionOverlay()
-            uiState.activeNpc != null -> viewModel.dismissNpc()
-            uiState.activeSheet != ActiveSheet.NONE -> viewModel.closeSheet()
+    Scaffold(
+        containerColor = CreamBackground,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        snackbarHost = { SnackbarHost(snackbarHostState) },
+        topBar = {
+            KalchakraTopBar(
+                isBn = uiState.isBn,
+                location = uiState.location,
+                language = uiState.language,
+                onToggleLanguage = { viewModel.toggleLanguage() },
+                onLocationClick = { viewModel.openMoreSub(MoreSubScreen.LOCATION) }
+            )
+        },
+        bottomBar = {
+            NavigationBar(
+                containerColor = MaroonDeep,
+                contentColor = GoldBright,
+                tonalElevation = 8.dp
+            ) {
+                MainTab.entries.forEach { tab ->
+                    val selected = uiState.activeTab == tab
+                    val icon = when (tab) {
+                        MainTab.HOME -> if (selected) Icons.Filled.Home else Icons.Outlined.Home
+                        MainTab.CALENDAR -> if (selected) Icons.Filled.CalendarMonth else Icons.Outlined.CalendarMonth
+                        MainTab.PANJIKA -> if (selected) Icons.Filled.AutoStories else Icons.Outlined.AutoStories
+                        MainTab.RASHIFAL -> if (selected) Icons.Filled.Stars else Icons.Outlined.Stars
+                        MainTab.MORE -> if (selected) Icons.Filled.GridView else Icons.Outlined.GridView
+                    }
+                    NavigationBarItem(
+                        selected = selected,
+                        onClick = { viewModel.selectTab(tab) },
+                        icon = { Icon(icon, contentDescription = if (uiState.isBn) tab.titleBn else tab.titleEn) },
+                        label = {
+                            Text(
+                                text = if (uiState.isBn) tab.titleBn else tab.titleEn,
+                                style = MaterialTheme.typography.labelSmall,
+                                maxLines = 1
+                            )
+                        },
+                        colors = NavigationBarItemDefaults.colors(
+                            selectedIconColor = MaroonDeep,
+                            selectedTextColor = GoldBright,
+                            indicatorColor = RoyalGold,
+                            unselectedIconColor = GoldSoft.copy(alpha = 0.72f),
+                            unselectedTextColor = GoldSoft.copy(alpha = 0.72f)
+                        ),
+                        modifier = Modifier.testTag("nav_${tab.name.lowercase()}")
+                    )
+                }
+            }
         }
-    }
-
-    val latestUiState by rememberUpdatedState(uiState)
-
-    Box(modifier = Modifier.fillMaxSize()) {
-        // Full-bleed Live 3D Isometric Open World Canvas
-        Canvas(
+    ) { innerPadding ->
+        Box(
             modifier = Modifier
                 .fillMaxSize()
-                .pointerInput(uiState.showTitleScreen, uiState.activeSheet) {
-                    if (!uiState.showTitleScreen && uiState.activeSheet == ActiveSheet.NONE) {
-                        detectTapGestures { offset ->
-                            val cur = latestUiState
-                            val worldPt = WorldRenderer.screenToWorld(
-                                sx = offset.x,
-                                sy = offset.y,
-                                camX = cur.cameraX,
-                                camY = cur.cameraY,
-                                zoom = cur.zoom,
-                                centerX = size.width * 0.5f,
-                                centerY = size.height * 0.5f
-                            )
-                            viewModel.setTapWorldTarget(worldPt)
-                        }
-                    }
-                }
+                .padding(innerPadding)
         ) {
-            WorldRenderer.render(
-                scope = this,
-                uiState = uiState,
-                npcs = npcs,
-                tapTarget = tapTarget
-            )
-        }
-
-        // UI Overlays
-        if (uiState.showTitleScreen) {
-            TitleOverlay(
-                uiState = uiState,
-                onContinue = { viewModel.continueGame() },
-                onNewGame = { viewModel.startNewGame() }
-            )
-        } else {
-            GameHud(
-                uiState = uiState,
-                onJoystickMove = { x, y -> viewModel.setJoystick(x, y) },
-                onPrimaryAction = { viewModel.triggerNearbyAction() },
-                onOpenSheet = { sheet -> viewModel.openSheet(sheet) },
-                onPromote = { viewModel.promoteLevel() },
-                onToggleSound = { viewModel.toggleSound() },
-                onZoomIn = { viewModel.adjustZoom(0.14f) },
-                onZoomOut = { viewModel.adjustZoom(-0.14f) }
-            )
-
-            // Active Bottom Sheets
-            ActiveSheetHost(uiState = uiState, viewModel = viewModel)
-
-            // Fishing Minigame
-            FishingOverlay(
-                state = uiState.fishingState,
-                onTap = { viewModel.tapFishingAction() },
-                onClose = { viewModel.closeFishing() }
-            )
-
-            // Election Rally Minigame
-            ElectionOverlay(
-                state = uiState.electionState,
-                onRallyTap = { viewModel.tapRallyVote() },
-                onClose = { viewModel.closeElectionOverlay() }
-            )
-
-            // NPC Dialogue
-            uiState.activeNpc?.let { npc ->
-                NpcDialogueCard(
-                    npc = npc,
-                    line = uiState.npcLine,
-                    onDismiss = { viewModel.dismissNpc() }
-                )
-            }
-
-            // Level-Up Celebration
-            uiState.levelUpPopup?.let { spec ->
-                LevelUpDialog(spec = spec, onDismiss = { viewModel.dismissLevelUp() })
-            }
-
-            // Prime Minister Victory Finale
-            if (uiState.showVictoryModal) {
-                VictoryPmDialog(
-                    save = uiState.save,
-                    onKeepPlaying = { viewModel.dismissVictory() },
-                    onNewJourney = { viewModel.startNewGame() }
-                )
+            when (uiState.activeTab) {
+                MainTab.HOME -> HomeScreen(uiState, viewModel)
+                MainTab.CALENDAR -> CalendarScreen(uiState, viewModel)
+                MainTab.PANJIKA -> PanjikaScreen(uiState, viewModel)
+                MainTab.RASHIFAL -> RashifalScreen(uiState)
+                MainTab.MORE -> MoreHubScreen(uiState, viewModel)
             }
         }
+
+        AddEventDialog(uiState, viewModel)
     }
 }

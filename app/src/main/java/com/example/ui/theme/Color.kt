@@ -2,26 +2,26 @@ package com.example.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// Warm Indian Heritage Game Palette — Deep Emerald, Marigold Saffron, Peacock Teal, Ivory Gold
-val EmeraldDeep = Color(0xFF0E2C22)
-val EmeraldSurface = Color(0xFF133A2E)
-val EmeraldCard = Color(0xFF1B4B3C)
-val EmeraldHighlight = Color(0xFF276652)
+// Kalchakra — Traditional Bengali Royal Maroon, Antique Gold & Warm Cream Palette
+val MaroonDeep = Color(0xFF370914)
+val MaroonPrimary = Color(0xFF520F1F)
+val MaroonRich = Color(0xFF6B1529)
+val MaroonSoft = Color(0xFF8C243B)
 
-val SaffronPrimary = Color(0xFFF59E0B)
-val SaffronDeep = Color(0xFFD97706)
-val MarigoldBright = Color(0xFFFFB703)
-val TerracottaWarm = Color(0xFFC25B3A)
+val RoyalGold = Color(0xFFD4AF37)
+val GoldBright = Color(0xFFF2C94C)
+val GoldSoft = Color(0xFFF7E4A6)
+val GoldDark = Color(0xFF9E7B19)
 
-val PeacockTeal = Color(0xFF0E7C7B)
-val PeacockBright = Color(0xFF22A699)
+val CreamBackground = Color(0xFFFFF8EC)
+val CreamSurface = Color(0xFFFDF3E1)
+val CreamCard = Color(0xFFFFFFFF)
+val CreamBorder = Color(0xFFE7D3AD)
 
-val GoldCoin = Color(0xFFFACC15)
-val IvoryLight = Color(0xFFFAF5EC)
-val IvoryMuted = Color(0xFFC9C0B1)
-val ParchmentDark = Color(0xFF231F1A)
+val InkMaroon = Color(0xFF2B0A12)
+val InkBody = Color(0xFF4A2E34)
+val InkMuted = Color(0xFF7B5E63)
 
-val CrimsonAlert = Color(0xFFDC2626)
-val EmeraldSuccess = Color(0xFF22C55E)
-val SkyHorizon = Color(0xFF38BDF8)
-val NightIndigo = Color(0xFF0F172A)
+val SindoorRed = Color(0xFFB91C1C)
+val AuspiciousGreen = Color(0xFF1F6E43)
+val NightTeal = Color(0xFF164E63)
