@@ -201,9 +201,16 @@ class KalchakraViewModel(application: Application) : AndroidViewModel(applicatio
 
         fun buildCell(gy: Int, gm: Int, gd: Int, inMonth: Boolean): CalendarDayCell {
             val p = PanjikaEngine.computePanjika(gy, gm, gd, loc)
-            val fTitles = festivals
+            val matchingFests = festivals
                 .filter { it.gregYear == gy && it.gregMonth == gm && it.gregDay == gd && it.category != FestivalCategory.EKADASHI_VRATA }
-                .map { if (isBn) it.titleBn else it.titleEn }
+            val fTitles = matchingFests.map { if (isBn) it.titleBn else it.titleEn }
+            val isMajorHoliday = matchingFests.any {
+                it.category == FestivalCategory.MAJOR_PUJA ||
+                    it.category == FestivalCategory.CULTURAL ||
+                    it.category == FestivalCategory.NATIONAL ||
+                    it.id.contains("christmas", ignoreCase = true) ||
+                    it.titleEn.contains("Christmas", ignoreCase = true)
+            }
             val hasEvent = events.any { it.gregMonth == gm && it.gregDay == gd }
             return CalendarDayCell(
                 gregYear = gy, gregMonth = gm, gregDay = gd,
@@ -216,7 +223,13 @@ class KalchakraViewModel(application: Application) : AndroidViewModel(applicatio
                 isEkadashi = p.isEkadashi,
                 isSankranti = p.isSankranti,
                 festivalTitles = fTitles,
-                hasPersonalEvent = hasEvent
+                hasPersonalEvent = hasEvent,
+                tithiNameBn = p.tithiNameBn,
+                tithiNameEn = p.tithiNameEn,
+                tithiEndTime = p.tithiEndTime,
+                nakshatraNameBn = p.nakshatraNameBn,
+                nakshatraNameEn = p.nakshatraNameEn,
+                isMajorHoliday = isMajorHoliday
             )
         }
 

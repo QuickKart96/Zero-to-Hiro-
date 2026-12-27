@@ -180,7 +180,13 @@ data class CalendarDayCell(
     val isEkadashi: Boolean,
     val isSankranti: Boolean,
     val festivalTitles: List<String>,
-    val hasPersonalEvent: Boolean
+    val hasPersonalEvent: Boolean,
+    val tithiNameBn: String = "",
+    val tithiNameEn: String = "",
+    val tithiEndTime: String = "",
+    val nakshatraNameBn: String = "",
+    val nakshatraNameEn: String = "",
+    val isMajorHoliday: Boolean = false
 )
 
 enum class SpecialTithiType(val labelBn: String, val labelEn: String) {
